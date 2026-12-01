@@ -157,7 +157,8 @@ async function callChatAPI(
     apiKey,
     model,
     message,
-    history = []
+    history = [],
+    wikipediaContext = ""
 ) {
     const url = provider === "Groq"
         ? "https://api.groq.com/openai/v1/chat/completions"
@@ -166,7 +167,10 @@ async function callChatAPI(
     const messages = [
         {
             role: "system",
-            content: SYSTEM_INSTRUCTION
+            content: SYSTEM_INSTRUCTION +
+    (wikipediaContext
+        ? "\n\nUse this Wikipedia information if relevant:\n" + wikipediaContext
+        : "")
         },
 
         ...history
@@ -225,7 +229,7 @@ async function callChatAPI(
 // GEMINI WITH RETRY
 // ==========================================
 
-async function callGemini(message, files, history = []) {
+async function callGemini(message, files, history = [], wikipediaContext = "") {
     let lastError;
 
     for (let attempt = 1; attempt <= 2; attempt++) {
@@ -248,7 +252,9 @@ async function callGemini(message, files, history = []) {
             }
 
             // Current message
-            const parts = [{ text: message }];
+const parts = [{
+    text: message + (wikipediaContext ? "\n\nUse this Wikipedia information if relevant:\n" + wikipediaContext : "")
+}];
 
             // Attachments
             for (const file of files) {
@@ -315,7 +321,37 @@ app.get("/api/status", (req, res) => {
         }
     });
 });
+// Wikipedia API
+app.get("/api/wikipedia", async (req, res) => {
+    try {
+        const search = req.query.search;
 
+        if (!search) {
+            return res.status(400).json({ error: "Search topic is required" });
+        }
+
+        const url = `https://en.wikipedia.org/w/api.php?action=query&format=json&prop=extracts&exintro=1&explaintext=1&redirects=1&titles=${encodeURIComponent(search)}`;
+
+        const response = await fetch(url);
+        const data = await response.json();
+
+        const pages = data.query.pages;
+        const page = Object.values(pages)[0];
+
+        if (!page || page.missing !== undefined) {
+            return res.status(404).json({ error: "Wikipedia article not found" });
+        }
+
+        res.json({
+            title: page.title,
+            extract: page.extract
+        });
+
+    } catch (error) {
+        console.error("Wikipedia API Error:", error);
+        res.status(500).json({ error: "Wikipedia search failed" });
+    }
+});
 // ==========================================
 // CHAT API
 // ==========================================
@@ -324,6 +360,7 @@ app.post("/api/chat", async (req, res) => {
     try {
         const message = req.body?.message;
         const files = req.body?.files ?? [];
+        let wikipediaContext = "";
 
         // Conversation history
         const history = Array.isArray(req.body?.history)
@@ -393,6 +430,42 @@ app.post("/api/chat", async (req, res) => {
         console.log("User message received:", cleanMessage);
         console.log("Attached files:", files.length);
         console.log("History turns:", history.length);
+        // Fetch relevant information from Wikipedia
+try {
+    const searchUrl =
+        `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleanMessage)}&format=json`;
+
+    const wikiResponse = await fetch(searchUrl, {
+        headers: {
+            "User-Agent": "UR-AI/1.0"
+        },
+        signal: AbortSignal.timeout(8000)
+    });
+
+    if (wikiResponse.ok) {
+        const wikiData = await wikiResponse.json();
+        const firstResult = wikiData.query?.search?.find(
+    result => result.title.toLowerCase() === cleanMessage.toLowerCase()
+) || wikiData.query?.search?.[0];
+
+        if (firstResult) {
+            const pageUrl =
+                `https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&exintro=1&pageids=${firstResult.pageid}&format=json`;
+
+            const pageResponse = await fetch(pageUrl);
+            const pageData = await pageResponse.json();
+            const page = pageData.query?.pages?.[firstResult.pageid];
+
+            if (page?.extract) {
+                console.log("WIKIPEDIA DATA FETCHED:", page.title);
+                wikipediaContext =
+                    `\n\nWikipedia reference (${page.title}):\n${page.extract}`;
+            }
+        }
+    }
+} catch (wikiError) {
+    console.log("Wikipedia unavailable:", wikiError.message);
+}
 
         // ==================================
         // PROVIDER FALLBACK ORDER
@@ -405,7 +478,7 @@ app.post("/api/chat", async (req, res) => {
             providers.push({
                 name: "Gemini",
                 run: () =>
-                    callGemini(cleanMessage, files, history)
+                    callGemini(cleanMessage, files, history, wikipediaContext)
             });
         }
 
@@ -419,7 +492,9 @@ app.post("/api/chat", async (req, res) => {
                         GROQ_API_KEY,
                         GROQ_MODEL,
                         cleanMessage,
-                        history
+                        history,
+                        wikipediaContext
+        
                     )
             });
         }
@@ -434,7 +509,8 @@ app.post("/api/chat", async (req, res) => {
                         OPENAI_API_KEY,
                         OPENAI_MODEL,
                         cleanMessage,
-                        history
+                        history,
+                        wikipediaContext
                     )
             });
         }

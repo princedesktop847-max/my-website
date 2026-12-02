@@ -45,7 +45,7 @@ const ai = GEMINI_API_KEY
     : null;
 
 const GEMINI_MODEL = "gemini-3.5-flash-lite";
-const GROQ_MODEL = "llama-3.3-70b-versatile";
+const GROQ_MODEL = "openai/gpt-oss-120b";
 const OPENAI_MODEL = "gpt-4o-mini";
 
 const sleep = ms =>

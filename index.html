@@ -1621,6 +1621,18 @@ input.addEventListener("input", () => {
     input.style.height =
         Math.min(input.scrollHeight, 160) + "px";
 });
+document.addEventListener("click", event => {
+    const sidebar = document.getElementById("sidebar");
+    const menuBtn = document.getElementById("menuBtn");
+
+    if (
+        sidebar.classList.contains("open") &&
+        !sidebar.contains(event.target) &&
+        !menuBtn.contains(event.target)
+    ) {
+        sidebar.classList.remove("open");
+    }
+});
 
 /* INITIAL LOAD */
 renderHistory();

@@ -1022,7 +1022,9 @@ Ur PN AI Assistant
         <path d="M12 19v3M8 22h8"></path>
     </svg>
 </button>
-
+<button id="imageModeBtn" type="button" aria-label="Create Image" title="Create Image">
+    🖼️
+</button>
                 <button id="sendBtn" aria-label="Send">↑</button>
                 <button id="stopBtn" aria-label="Stop">■</button>
             </div>
@@ -1040,6 +1042,8 @@ const messagesEl = document.getElementById("messages");
 const welcome = document.getElementById("welcome");
 const input = document.getElementById("userInput");
 const sendBtn = document.getElementById("sendBtn");
+const imageModeBtn = document.getElementById("imageModeBtn");
+let imageMode = false;
 const stopBtn = document.getElementById("stopBtn");
 const historyList = document.getElementById("historyList");
 const sidebar = document.getElementById("sidebar");
@@ -1094,7 +1098,21 @@ try {
 } catch {
     chats = [];
 }
+imageModeBtn.addEventListener("click", () => {
+    imageMode = !imageMode;
 
+    if (imageMode) {
+        imageModeBtn.classList.add("active");
+        imageModeBtn.title = "Image mode ON";
+        input.placeholder = "Describe the image you want...";
+    } else {
+        imageModeBtn.classList.remove("active");
+        imageModeBtn.title = "Create Image";
+        input.placeholder = "Message UR AI...";
+    }
+
+    input.focus();
+});
 function saveChats() {
     localStorage.setItem("urPrinceChats", JSON.stringify(chats));
 }
@@ -1249,8 +1267,9 @@ function addMessage(
     isError = false,
     prompt = null,
     chat = null,
-    botTurn = null,
-    animate = false
+        botTurn = null,
+    animate = false,
+    imageData = null
 ) {
     const row = document.createElement("div");
     row.className = "msg " + who;
@@ -1263,7 +1282,15 @@ function addMessage(
 
     const content = document.createElement("div");
     content.className = "msg-content";
-
+    if (imageData) {
+        const img = document.createElement("img");
+        img.src = imageData;
+        img.alt = "AI generated image";
+        img.style.maxWidth = "100%";
+        img.style.borderRadius = "12px";
+        img.style.display = "block";
+        content.appendChild(img);
+    } else
     if (who === "bot" && !isError && animate) {
         animateAIResponse(content, text);
     } else if (who === "bot" && !isError) {
@@ -1345,13 +1372,15 @@ function renderChat() {
         }
 
         addMessage(
-            turn.text,
-            turn.who,
-            false,
-            prompt,
-            currentChat,
-            botTurn
-        );
+    turn.text,
+    turn.who,
+    false,
+    prompt,
+    currentChat,
+    botTurn,
+    false,
+    turn.image || null
+);
     });
 
     chatScroll.scrollTop = chatScroll.scrollHeight;
@@ -1476,7 +1505,24 @@ async function regenerateResponse(prompt, chat, botTurn) {
         }
     }
 }
+async function generateImage(prompt, signal) {
+    const response = await fetch("/api/generate-image", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ prompt }),
+        signal
+    });
 
+    const data = await response.json();
+
+    if (!response.ok || !data.success || !data.image) {
+        throw new Error(data.error || "Image generation failed.");
+    }
+
+    return data.image;
+}
 /* SEND MESSAGE */
 async function sendMessage() {
     let message = input.value.trim();
@@ -1538,35 +1584,52 @@ async function sendMessage() {
         content: turn.text
     }));
 
-const reply = await requestAI(
-    message,
-    filesForRequest,
-    history
-);
+let reply;
+let imageData = null;
 
-        typing.remove();
+if (imageMode) {
+    if (filesForRequest.length > 0) {
+        throw new Error("Please remove attachments before creating an image.");
+    }
 
-        const botTurn = {
-            who: "bot",
-            text: reply
-        };
+    imageData = await generateImage(message, controller.signal);
+    reply = "Image generated successfully.";
+} else {
+    reply = await requestAI(
+        message,
+        filesForRequest,
+        history
+    );
+}
 
-        chatForRequest.turns.push(botTurn);
-        saveChats();
+typing.remove();
 
-        if (currentChat === chatForRequest) {
-            addMessage(
-                reply,
-                "bot",
-                false,
-                message,
-            chatForRequest,
-botTurn,
-true
-            );
-        }
+const botTurn = {
+    who: "bot",
+    text: reply
+};
 
-    } catch (error) {
+if (imageData) {
+    botTurn.image = imageData;
+}
+
+chatForRequest.turns.push(botTurn);
+saveChats();
+
+if (currentChat === chatForRequest) {
+    addMessage(
+        reply,
+        "bot",
+        false,
+        message,
+        chatForRequest,
+        botTurn,
+        !imageData,
+        imageData
+    );
+}
+
+} catch (error) {
         typing.remove();
 
         if (error.name === "AbortError") {
@@ -1603,8 +1666,8 @@ true
 
         input.focus();
     }
-}
 
+}
 /* FILE ATTACHMENTS */
 function renderFilePreview() {
     filePreview.innerHTML = "";

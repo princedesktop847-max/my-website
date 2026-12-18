@@ -557,6 +557,86 @@ try {
     }
 });
 
+const imageRequestLimits = new Map();
+
+app.post("/api/generate-image", async (req, res) => {
+    try {
+        const prompt = req.body?.prompt?.trim();
+
+        if (!prompt || prompt.length > 2048) {
+            return res.status(400).json({
+                error: "Enter a prompt between 1 and 2048 characters."
+            });
+        }
+
+        const workerUrl = process.env.CLOUDFLARE_IMAGE_WORKER_URL;
+        const secret = process.env.IMAGE_API_SECRET;
+
+        if (!workerUrl || !secret) {
+            return res.status(503).json({
+                error: "Image generation is not configured."
+            });
+        }
+
+        if (!workerUrl.startsWith("https://")) {
+            return res.status(500).json({
+                error: "Invalid image service configuration."
+            });
+        }
+
+        // Limit each IP to 3 requests every 10 minutes
+        const ip = req.ip || req.socket.remoteAddress || "unknown";
+        const now = Date.now();
+        const record = imageRequestLimits.get(ip);
+
+        if (record && now - record.start < 10 * 60 * 1000) {
+            if (record.count >= 3) {
+                return res.status(429).json({
+                    error: "Image limit reached. Try again later."
+                });
+            }
+            record.count++;
+        } else {
+            imageRequestLimits.set(ip, {
+                start: now,
+                count: 1
+            });
+        }
+
+        const response = await fetch(workerUrl, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${secret}`
+            },
+            body: JSON.stringify({ prompt }),
+            signal: AbortSignal.timeout(120000)
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success || !data.image) {
+            console.error("Cloudflare image service error:", response.status);
+
+            return res.status(502).json({
+                error: data.error || "Image generation failed."
+            });
+        }
+
+        return res.json({
+            success: true,
+            image: data.image
+        });
+
+    } catch (error) {
+        console.error("IMAGE GENERATION ERROR:", error.message);
+
+        return res.status(500).json({
+            error: "Unable to generate image right now."
+        });
+    }
+});
+
 // ==========================================
 // UNKNOWN ROUTES
 // ==========================================

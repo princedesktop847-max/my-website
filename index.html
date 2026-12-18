@@ -424,6 +424,39 @@ body {
 button, textarea, input { font: inherit; }
 button { cursor: pointer; }
 
+/* SMOOTH INTERACTIONS */
+button, input, textarea {
+    transition: all 0.25s ease;
+}
+
+button:hover {
+    transform: translateY(-2px);
+}
+
+button:active {
+    transform: scale(0.96);
+}
+
+textarea:focus,
+input:focus {
+    outline: none;
+    border-color: #888;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08);
+    transform: scale(1.01);
+}
+
+.new-chat,
+.history-item,
+.rename-chat-btn {
+    transition: all 0.25s ease;
+}
+
+.new-chat:hover,
+.history-item:hover {
+    transform: translateX(3px);
+}
+
+
 .app {
     display: flex;
     height: 100vh;

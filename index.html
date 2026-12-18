@@ -1195,24 +1195,26 @@ function formatAIMessage(text) {
     return DOMPurify.sanitize(html);
 }
 
+
 function animateAIResponse(element, text, speed = 18) {
+    const textContainer = document.createElement("div");
+    element.appendChild(textContainer);
+
     const words = text.split(/(\s+)/);
     let index = 0;
-
-    element.textContent = "";
 
     function showNext() {
         if (index >= words.length) {
             const formatted = formatAIMessage(text);
 
             if (formatted !== null) {
-                element.innerHTML = formatted;
-                renderMath(element);
+                textContainer.innerHTML = formatted;
+                renderMath(textContainer);
             }
             return;
         }
 
-        element.textContent += words[index];
+        textContainer.textContent += words[index];
         index++;
 
         chatScroll.scrollTop = chatScroll.scrollHeight;
@@ -1221,6 +1223,7 @@ function animateAIResponse(element, text, speed = 18) {
 
     showNext();
 }
+
 
 function renderMath(element) {
     if (!window.renderMathInElement) return;

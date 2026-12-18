@@ -1478,8 +1478,7 @@ async function regenerateResponse(prompt, chat, botTurn) {
     const controller = new AbortController();
     activeController = controller;
 
-    sendBtn.style.display = "none";
-    stopBtn.style.display = "block";
+   sendBtn.style.display = "inline-flex";
 
     const messageRow = renderTyping();
 
@@ -1511,12 +1510,11 @@ async function regenerateResponse(prompt, chat, botTurn) {
         }
 
     } finally {
-        if (activeController === controller) {
-            activeController = null;
-            sendBtn.style.display = "block";
-            stopBtn.style.display = "none";
-        }
+    if (activeController === controller) {
+        activeController = null;
+        sendBtn.style.display = "inline-flex";
     }
+}
 }
 async function generateImage(prompt, signal) {
     const response = await fetch("/api/generate-image", {
@@ -1579,8 +1577,7 @@ async function sendMessage() {
     const controller = new AbortController();
     activeController = controller;
 
-    sendBtn.style.display = "none";
-    stopBtn.style.display = "block";
+   sendBtn.style.display = "inline-flex";
 
     const typing = renderTyping();
     const timeout = setTimeout(
@@ -1793,9 +1790,6 @@ document.addEventListener("click", (event) => {
         sidebar.classList.remove("open");
     }
 });
-
-sendBtn.addEventListener("click", sendMessage);
-stopBtn.addEventListener("click", stopGeneration);
 
 input.addEventListener("keydown", event => {
     if (event.key === "Enter" && !event.shiftKey) {

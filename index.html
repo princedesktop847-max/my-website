@@ -1776,10 +1776,23 @@ fileInput.addEventListener("change", async () => {
 document.getElementById("newChatBtn")
     .addEventListener("click", makeChat);
 
-document.getElementById("menuBtn")
-    .addEventListener("click", () => {
-        sidebar.classList.toggle("open");
-    });
+const menuBtn = document.getElementById("menuBtn");
+
+menuBtn.addEventListener("click", (event) => {
+    event.stopPropagation();
+    sidebar.classList.toggle("open");
+});
+
+// Close sidebar when clicking outside
+document.addEventListener("click", (event) => {
+    if (
+        sidebar.classList.contains("open") &&
+        !sidebar.contains(event.target) &&
+        !menuBtn.contains(event.target)
+    ) {
+        sidebar.classList.remove("open");
+    }
+});
 
 sendBtn.addEventListener("click", sendMessage);
 stopBtn.addEventListener("click", stopGeneration);

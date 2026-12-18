@@ -591,7 +591,7 @@ app.post("/api/generate-image", async (req, res) => {
         const record = imageRequestLimits.get(ip);
 
         if (record && now - record.start < 10 * 60 * 1000) {
-            if (record.count >= 3) {
+            if (record.count >= 20) {
                 return res.status(429).json({
                     error: "Image limit reached. Try again later."
                 });

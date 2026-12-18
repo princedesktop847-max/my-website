@@ -36,9 +36,10 @@ const GROQ_API_KEY = process.env.GROQ_API_KEY;
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 
 if (!GEMINI_API_KEY && !GROQ_API_KEY && !OPENAI_API_KEY) {
-    console.error("ERROR: No AI API key found in .env");
-    process.exit(1);
+    console.warn("WARNING: No text AI API key configured.");
+    console.warn("Image generation can still work.");
 }
+
 
 const ai = GEMINI_API_KEY
     ? new GoogleGenAI({ apiKey: GEMINI_API_KEY })

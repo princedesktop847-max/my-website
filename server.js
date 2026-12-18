@@ -49,6 +49,7 @@ const ai = GEMINI_API_KEY
 const GEMINI_MODEL = "gemini-3.5-flash-lite";
 const GROQ_MODEL = "openai/gpt-oss-120b";
 const OPENAI_MODEL = "gpt-4o-mini";
+const TAVILY_API_KEY = process.env.TAVILY_API_KEY;
 
 const sleep = ms =>
     new Promise(resolve => setTimeout(resolve, ms));
@@ -433,41 +434,120 @@ app.post("/api/chat", async (req, res) => {
         console.log("Attached files:", files.length);
         console.log("History turns:", history.length);
         // Fetch relevant information from Wikipedia
-try {
-    const searchUrl =
-        `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleanMessage)}&format=json`;
 
-    const wikiResponse = await fetch(searchUrl, {
-        headers: {
-            "User-Agent": "UR-AI/1.0"
-        },
-        signal: AbortSignal.timeout(8000)
-    });
+        // ==================================
+        // WIKIPEDIA SEARCH
+        // ==================================
 
-    if (wikiResponse.ok) {
-        const wikiData = await wikiResponse.json();
-        const firstResult = wikiData.query?.search?.find(
-    result => result.title.toLowerCase() === cleanMessage.toLowerCase()
-) || wikiData.query?.search?.[0];
+        try {
+            const searchUrl =
+                `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleanMessage)}&format=json`;
 
-        if (firstResult) {
-            const pageUrl =
-                `https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&exintro=1&pageids=${firstResult.pageid}&format=json`;
+            const wikiResponse = await fetch(searchUrl, {
+                headers: { "User-Agent": "UR-AI/1.0" },
+                signal: AbortSignal.timeout(8000)
+            });
 
-            const pageResponse = await fetch(pageUrl);
-            const pageData = await pageResponse.json();
-            const page = pageData.query?.pages?.[firstResult.pageid];
+            if (wikiResponse.ok) {
+                const wikiData = await wikiResponse.json();
 
-            if (page?.extract) {
-                console.log("WIKIPEDIA DATA FETCHED:", page.title);
-                wikipediaContext =
-                    `\n\nWikipedia reference (${page.title}):\n${page.extract}`;
+                const firstResult =
+                    wikiData.query?.search?.[0];
+
+                if (firstResult) {
+                    const pageUrl =
+                        `https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&exintro=1&pageids=${firstResult.pageid}&format=json`;
+
+                    const pageResponse = await fetch(pageUrl, {
+                        signal: AbortSignal.timeout(8000)
+                    });
+
+                    if (pageResponse.ok) {
+                        const pageData = await pageResponse.json();
+                        const page =
+                            pageData.query?.pages?.[firstResult.pageid];
+
+                        if (page?.extract) {
+                            wikipediaContext =
+                                `\n\nWikipedia reference (${page.title}):\n${page.extract}`;
+
+                            console.log("WIKIPEDIA DATA FETCHED:", page.title);
+                        }
+                    }
+                }
+            }
+        } catch (wikiError) {
+            console.log("Wikipedia unavailable:", wikiError.message);
+        }
+
+        // ==================================
+        // TAVILY LIVE WEB SEARCH
+        // ==================================
+
+        const liveSearchWords =
+            /\b(latest|today|current|currently|recent|news|weather|price|2026|2027|search|internet|online|live update|who is the current|what happened)\b/i;
+
+        if (TAVILY_API_KEY && liveSearchWords.test(cleanMessage)) {
+            try {
+                console.log("Searching the web with Tavily...");
+
+                const tavilyResponse = await fetch(
+                    "https://api.tavily.com/search",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Authorization": `Bearer ${TAVILY_API_KEY}`
+                        },
+                        body: JSON.stringify({
+                            query: cleanMessage.slice(0, 1500),
+                            search_depth: "basic",
+                            topic: "general",
+                            country: "india",
+                            max_results: 4,
+                            include_answer: false,
+                            include_raw_content: false
+                        }),
+                        signal: AbortSignal.timeout(12000)
+                    }
+                );
+
+                if (!tavilyResponse.ok) {
+                    throw new Error(
+                        `Tavily API error: ${tavilyResponse.status}`
+                    );
+                }
+
+                const tavilyData = await tavilyResponse.json();
+
+                const webResults = (tavilyData.results || [])
+                    .slice(0, 4)
+                    .map((item, index) =>
+                        `${index + 1}. ${item.title}\n` +
+                        `URL: ${item.url}\n` +
+                        `Information: ${item.content}`
+                    )
+                    .join("\n\n");
+
+                if (webResults) {
+                    wikipediaContext +=
+                        "\n\nLIVE WEB SEARCH RESULTS:\n" +
+                        webResults +
+                        "\n\nUse these results when relevant. " +
+                        "Do not invent facts. Mention the source URLs.";
+
+                    console.log("TAVILY SEARCH SUCCESS");
+                } else {
+                    console.log("Tavily returned no results.");
+                }
+
+            } catch (tavilyError) {
+                console.error(
+                    "Tavily search unavailable:",
+                    tavilyError.message
+                );
             }
         }
-    }
-} catch (wikiError) {
-    console.log("Wikipedia unavailable:", wikiError.message);
-}
 
         // ==================================
         // PROVIDER FALLBACK ORDER

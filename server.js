@@ -5,6 +5,7 @@ const { GoogleGenAI } = require("@google/genai");
 require("dotenv").config();
 
 const app = express();
+
 const PORT = process.env.PORT || 3000;
 
 // ==========================================
@@ -558,6 +559,113 @@ try {
     }
 });
 
+
+async function enhanceImagePrompt(userPrompt) {
+    if (!ai) {
+        console.warn("Gemini unavailable. Using original prompt.");
+        return userPrompt;
+    }
+
+    try {
+        const result = await ai.models.generateContent({
+            model: GEMINI_MODEL,
+
+            contents: [{
+                role: "user",
+                parts: [{
+                    text: `
+You are an expert AI image prompt engineer.
+
+Your task is to understand the user's request deeply
+and convert it into an accurate, detailed prompt for
+a professional text-to-image generation model.
+
+USER REQUEST:
+"${userPrompt}"
+
+CORE INSTRUCTIONS:
+
+1. UNDERSTAND THE MEANING
+Understand exactly what the user wants to see.
+Do not interpret proper nouns as ordinary words.
+
+2. RECOGNIZE CONTEXT
+Identify relevant games, movies, fictional characters,
+brands, locations, objects, historical subjects,
+art styles and real-world concepts.
+
+3. PRESERVE USER INTENT
+Never replace the requested subject with a different
+subject.
+Never add unrelated objects or themes.
+Do not change the requested character or concept.
+
+4. VISUAL DETAIL
+Describe the subject's appearance, pose, environment,
+background, composition, perspective, lighting,
+shadows, colors and atmosphere where appropriate.
+
+5. ACCURACY
+Use contextually appropriate visual details.
+Do not invent specific character features, costumes,
+logos or facts when you are uncertain.
+Do not pretend to know details you cannot establish.
+
+6. STYLE
+Respect the style requested by the user.
+If no style is specified, choose a suitable visual
+treatment based on the subject.
+
+7. COMPOSITION
+Make the final prompt visually clear and coherent.
+Avoid contradictory instructions and unnecessary words.
+
+8. TEXT IN IMAGES
+If the user requests specific text in the image,
+preserve its exact wording and spelling.
+
+9. SAFETY AND ORIGINALITY
+Keep the output appropriate and non-graphic.
+Do not request exact copies of protected logos
+or copyrighted artwork.
+
+OUTPUT RULES:
+- Return only the final image-generation prompt.
+- Do not explain your reasoning.
+- Do not include headings or quotation marks.
+- Preserve the user's original language-independent meaning.
+- Make the prompt detailed but not unnecessarily long.
+`
+                }]
+            }],
+
+            config: {
+                temperature: 0.2,
+                maxOutputTokens: 700
+            }
+        });
+
+        const enhancedPrompt = result.text?.trim();
+
+        if (!enhancedPrompt) {
+            return userPrompt;
+        }
+
+        console.log("GEMINI IMAGE PROMPT ENHANCED");
+        console.log("Enhanced prompt:", enhancedPrompt);
+
+        return enhancedPrompt;
+
+    } catch (error) {
+        console.error(
+            "Gemini prompt enhancement failed:",
+            error.message
+        );
+
+        return userPrompt;
+    }
+}
+
 const imageRequestLimits = new Map();
 
 app.post("/api/generate-image", async (req, res) => {
@@ -603,14 +711,14 @@ app.post("/api/generate-image", async (req, res) => {
                 count: 1
             });
         }
-
+const enhancedPrompt = await enhanceImagePrompt(prompt);
         const response = await fetch(workerUrl, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
                 "Authorization": `Bearer ${secret}`
             },
-            body: JSON.stringify({ prompt }),
+            body: JSON.stringify({ prompt: enhancedPrompt }),
             signal: AbortSignal.timeout(120000)
         });
 
@@ -652,22 +760,14 @@ app.use((req, res) => {
 // START SERVER
 // ==========================================
 
-app.listen(PORT, "0.0.0.0", () => {
+const server = app.listen(PORT, "0.0.0.0", () => {
     console.log("UR AI SERVER RUNNING");
     console.log(`Port: ${PORT}`);
 
-    console.log(
-        "Gemini:",
-        GEMINI_API_KEY ? "Enabled" : "Not configured"
-    );
-
-    console.log(
-        "Groq:",
-        GROQ_API_KEY ? "Enabled" : "Not configured"
-    );
-
-    console.log(
-        "OpenAI:",
-        OPENAI_API_KEY ? "Enabled" : "Not configured"
-    );
+    console.log("Gemini:", GEMINI_API_KEY ? "Enabled" : "Not configured");
+    console.log("Groq:", GROQ_API_KEY ? "Enabled" : "Not configured");
+    console.log("OpenAI:", OPENAI_API_KEY ? "Enabled" : "Not configured");
 });
+
+server.keepAliveTimeout = 65000;
+server.headersTimeout = 66000;

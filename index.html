@@ -1195,6 +1195,33 @@ function formatAIMessage(text) {
     return DOMPurify.sanitize(html);
 }
 
+function animateAIResponse(element, text, speed = 18) {
+    const words = text.split(/(\s+)/);
+    let index = 0;
+
+    element.textContent = "";
+
+    function showNext() {
+        if (index >= words.length) {
+            const formatted = formatAIMessage(text);
+
+            if (formatted !== null) {
+                element.innerHTML = formatted;
+                renderMath(element);
+            }
+            return;
+        }
+
+        element.textContent += words[index];
+        index++;
+
+        chatScroll.scrollTop = chatScroll.scrollHeight;
+        setTimeout(showNext, speed);
+    }
+
+    showNext();
+}
+
 function renderMath(element) {
     if (!window.renderMathInElement) return;
 
@@ -1212,13 +1239,15 @@ function renderMath(element) {
         ]
     });
 }
+
 function addMessage(
     text,
     who,
     isError = false,
     prompt = null,
     chat = null,
-    botTurn = null
+    botTurn = null,
+    animate = false
 ) {
     const row = document.createElement("div");
     row.className = "msg " + who;
@@ -1227,12 +1256,14 @@ function addMessage(
 
     const sender = document.createElement("div");
     sender.className = "sender";
-   sender.textContent = who === "user" ? "YOU" : "UR PN AI";
+    sender.textContent = who === "user" ? "YOU" : "UR PN AI";
 
     const content = document.createElement("div");
     content.className = "msg-content";
 
-    if (who === "bot" && !isError) {
+    if (who === "bot" && !isError && animate) {
+        animateAIResponse(content, text);
+    } else if (who === "bot" && !isError) {
         const formatted = formatAIMessage(text);
 
         if (formatted !== null) {
@@ -1330,7 +1361,7 @@ function renderTyping() {
 
     const sender = document.createElement("div");
     sender.className = "sender";
-  sender.textContent = "UR PN AI";
+    sender.textContent = "UR PN AI";
 
     const dots = document.createElement("div");
     dots.className = "typing";
@@ -1352,6 +1383,8 @@ function stopGeneration() {
         activeController.abort();
     }
 }
+
+
 
 
 async function requestAI(message, files = [], history = []) {
@@ -1524,8 +1557,9 @@ const reply = await requestAI(
                 "bot",
                 false,
                 message,
-                chatForRequest,
-                botTurn
+            chatForRequest,
+botTurn,
+true
             );
         }
 

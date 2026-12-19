@@ -1013,15 +1013,19 @@ Ur PN AI Assistant
 
                 <textarea id="userInput" rows="1"
                     placeholder="Message UR AI..." autocomplete="off"></textarea>
-                    <button id="micBtn" type="button" aria-label="Voice input" title="Speak">
-    <svg viewBox="0 0 24 24" width="22" height="22"
-         fill="none" stroke="currentColor" stroke-width="1.8"
-         stroke-linecap="round" stroke-linejoin="round">
-        <rect x="9" y="2" width="6" height="12" rx="3"></rect>
-        <path d="M5 10v2a7 7 0 0 0 14 0v-2"></path>
-        <path d="M12 19v3M8 22h8"></path>
+                  
+<button id="micBtn" type="button" aria-label="Voice input" title="Speak">
+    <svg viewBox="0 0 24 24" width="24" height="24"
+         fill="none" stroke="currentColor" stroke-width="2"
+         stroke-linecap="round">
+        <path d="M4 10v4"></path>
+        <path d="M8 6v12"></path>
+        <path d="M12 3v18"></path>
+        <path d="M16 7v10"></path>
+        <path d="M20 10v4"></path>
     </svg>
 </button>
+
 <button id="imageModeBtn" type="button" aria-label="Create Image" title="Create Image">
     <svg viewBox="0 0 24 24" width="21" height="21" fill="none"
          stroke="currentColor" stroke-width="1.8"
@@ -1078,26 +1082,35 @@ if (SpeechRecognition) {
     micBtn.disabled = true;
     micBtn.title = "Voice input is not supported in this browser";
 }
+
 if (recognition) {
     micBtn.addEventListener("click", () => {
-        recognition.start();
-        micBtn.textContent = "🔴";
+        try {
+            recognition.start();
+        } catch (error) {
+            console.log("Microphone:", error);
+        }
     });
+
+    recognition.onstart = () => {
+        micBtn.classList.add("recording");
+    };
 
     recognition.onresult = (event) => {
         input.value = event.results[0][0].transcript;
         input.focus();
-        micBtn.textContent = "🎙️";
     };
 
-    recognition.onerror = () => {
-        micBtn.textContent = "🎙️";
+    recognition.onerror = (event) => {
+        console.log("Voice error:", event.error);
+        micBtn.classList.remove("recording");
     };
 
     recognition.onend = () => {
-        micBtn.textContent = "🎙️";
+        micBtn.classList.remove("recording");
     };
 }
+
 const filePreview = document.getElementById("filePreview");
 
 let selectedFiles = [];
@@ -1837,6 +1850,332 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
+
+/* =====================================
+   PRINCE AI — PREMIUM DARK UI V2
+===================================== */
+
+:root {
+    --bg: #0b0b0d;
+    --sidebar: #101012;
+    --panel: #19191d;
+    --text: #f5f5f7;
+    --muted: #92929c;
+    --border: #29292f;
+    --accent: #ffffff;
+}
+
+/* Main background */
+body {
+    background:
+        radial-gradient(ellipse at 50% 0%, #20202a 0%, transparent 48%),
+        #0b0b0d !important;
+    color: var(--text);
+    font-family: Inter, "Segoe UI", sans-serif;
+}
+
+/* Sidebar */
+.sidebar {
+    background: linear-gradient(180deg, #141418, #0c0c0f) !important;
+    border-right: 1px solid #292930 !important;
+    padding: 20px 14px !important;
+}
+
+.brand {
+    font-size: 21px !important;
+    font-weight: 750 !important;
+    letter-spacing: -0.8px;
+    padding-bottom: 22px !important;
+}
+
+.brand img {
+    border: 2px solid #454550;
+    box-shadow: 0 0 18px #ffffff12;
+}
+
+.new-chat {
+    background: linear-gradient(135deg, #292930, #1a1a20) !important;
+    border: 1px solid #41414a !important;
+    border-radius: 13px !important;
+    padding: 14px !important;
+}
+
+.new-chat:hover {
+    background: #33333c !important;
+    border-color: #777783 !important;
+}
+
+.sidebar-label {
+    color: #858591 !important;
+    font-weight: 600;
+    letter-spacing: .5px;
+}
+
+.history-item {
+    border-radius: 11px !important;
+    padding: 11px !important;
+    color: #bdbdc7 !important;
+}
+
+.history-item.active,
+.history-item:hover {
+    background: #292930 !important;
+    color: white !important;
+}
+
+/* Topbar */
+.topbar {
+    background: rgba(13, 13, 16, .88) !important;
+    backdrop-filter: blur(18px);
+    border-bottom: 1px solid #292930 !important;
+    height: 66px !important;
+}
+
+.top-title {
+    font-size: 18px !important;
+    font-weight: 700;
+    letter-spacing: -.5px;
+}
+
+.profile {
+    color: #c5c5ce !important;
+}
+
+/* Welcome screen */
+.welcome {
+    max-width: 760px;
+    margin-top: 15vh !important;
+}
+
+.welcome h1 {
+    font-size: clamp(32px, 5vw, 49px) !important;
+    font-weight: 750 !important;
+    letter-spacing: -2px !important;
+    background: linear-gradient(
+        100deg,
+        #ffffff 15%,
+        #b8b8ca 55%,
+        #77778b 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.welcome p {
+    color: #a0a0ad !important;
+    font-size: 16px !important;
+    line-height: 1.7;
+}
+
+/* Chat area */
+.chat-scroll {
+    background: transparent !important;
+}
+
+.messages {
+    max-width: 800px !important;
+    gap: 34px !important;
+}
+
+.sender {
+    color: #92929e !important;
+    font-size: 11px !important;
+    letter-spacing: 1px !important;
+}
+
+.msg.user .msg-content {
+    background: linear-gradient(135deg, #303039, #23232b) !important;
+    border: 1px solid #41414c !important;
+    border-radius: 20px !important;
+    padding: 13px 18px !important;
+    color: #fff !important;
+}
+
+.msg.bot .msg-content {
+    color: #e6e6ed !important;
+    font-size: 15.5px;
+    line-height: 1.85;
+}
+
+.msg-content pre {
+    background: #111115 !important;
+    border: 1px solid #34343e !important;
+    border-radius: 14px !important;
+}
+
+.msg-content code {
+    background: #292930 !important;
+}
+
+.msg-content blockquote {
+    background: #191920 !important;
+    border-left-color: #888899 !important;
+}
+
+.msg-content th {
+    background: #25252d !important;
+}
+
+/* Composer */
+.composer-wrap {
+    background: linear-gradient(
+        transparent,
+        #0b0b0d 25%
+    ) !important;
+}
+
+.composer {
+    max-width: 800px !important;
+    background: linear-gradient(145deg, #202027, #17171c) !important;
+    border: 1px solid #41414c !important;
+    border-radius: 23px !important;
+    padding: 12px 14px !important;
+    box-shadow:
+        0 12px 40px #0008,
+        inset 0 1px 0 #ffffff08 !important;
+    transition: border-color .25s ease, box-shadow .25s ease;
+}
+
+.composer:focus-within {
+    border-color: #777786 !important;
+    box-shadow: 0 0 0 3px #ffffff0b, 0 12px 40px #0009 !important;
+}
+
+#userInput {
+    color: #fff !important;
+    font-size: 15px !important;
+}
+
+#userInput::placeholder {
+    color: #888894 !important;
+}
+
+/* Action buttons */
+.attach-btn,
+#micBtn,
+#imageModeBtn {
+    color: #c1c1cb !important;
+    border-radius: 12px !important;
+}
+
+.attach-btn:hover,
+#micBtn:hover,
+#imageModeBtn:hover {
+    background: #34343e !important;
+    color: white !important;
+}
+
+#sendBtn {
+    background: linear-gradient(145deg, #ffffff, #d7d7e0) !important;
+    color: #111 !important;
+    border-radius: 50% !important;
+    box-shadow: 0 3px 14px #ffffff20;
+}
+
+#sendBtn:hover {
+    background: #d5d5e0 !important;
+    box-shadow: 0 5px 20px #ffffff30;
+}
+
+#sendBtn svg {
+    stroke: #111;
+}
+
+.copy-btn:hover {
+    background: #292930 !important;
+    color: white !important;
+}
+
+.file-chip {
+    background: #222229 !important;
+    border-color: #41414b !important;
+    border-radius: 12px !important;
+}
+
+.disclaimer {
+    color: #777783 !important;
+}
+
+/* Smooth animations */
+.new-chat,
+.history-item,
+.copy-btn,
+.composer,
+#sendBtn {
+    transition: all .22s ease;
+}
+
+/* Mobile */
+@media (max-width: 700px) {
+    .sidebar {
+        background: #101012 !important;
+    }
+
+    .topbar {
+        background: rgba(13, 13, 16, .96) !important;
+        height: 60px !important;
+    }
+
+    .welcome {
+        margin-top: 13vh !important;
+        padding: 0 10px;
+    }
+
+    .welcome h1 {
+        font-size: 30px !important;
+        letter-spacing: -1.2px !important;
+    }
+
+    .welcome p {
+        font-size: 14px !important;
+    }
+
+    .chat-scroll {
+        padding-bottom: 195px !important;
+    }
+
+    .composer-wrap {
+        background: linear-gradient(
+            transparent,
+            #0b0b0d 20%
+        ) !important;
+    }
+
+    .composer {
+        border-radius: 20px !important;
+        padding: 9px !important;
+    }
+
+    #userInput {
+        font-size: 16px !important;
+    }
+
+    .msg.bot .msg-content {
+        font-size: 15px !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+    }
+}
+
+#micBtn.recording {
+    color: #ff4545;
+    background: rgba(255, 69, 69, 0.12);
+    border-radius: 50%;
+    animation: micPulse 1s infinite;
+}
+
+@keyframes micPulse {
+    50% {
+        opacity: 0.5;
+    }
+}
+
 <style>
 /* UR PN AI - CHATGPT STYLE REDESIGN */
 

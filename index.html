@@ -1815,7 +1815,11 @@ document.addEventListener("click", event => {
         sidebar.classList.remove("open");
     }
 });
-
+/* SEND BUTTON CLICK */
+sendBtn.addEventListener("click", (event) => {
+    event.preventDefault();
+    sendMessage();
+});
 /* INITIAL LOAD */
 renderHistory();
 

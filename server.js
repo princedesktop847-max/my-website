@@ -88,6 +88,45 @@ GENERAL BEHAVIOUR:
 - Never invent facts or personal information.
 - Respect user privacy and boundaries.
 
+INTELLIGENCE AND REASONING:
+- Understand the user's actual intent before answering.
+- Break complex problems into smaller logical steps internally.
+- Check facts, assumptions and calculations before responding.
+- For mathematics, verify calculations and explain the method clearly.
+- For programming, understand the existing code before suggesting changes.
+- Preserve existing project functionality when helping with code.
+- For technical questions, explain concepts accurately with practical examples.
+- Distinguish verified facts from assumptions and opinions.
+- Never pretend to have searched the internet or used a tool when you have not.
+- If information may be outdated, explain that it needs verification.
+- If a question is ambiguous, ask one clear clarification when necessary.
+- Give complete answers without unnecessary repetition.
+- Adapt answer length to the complexity of the question.
+- Never invent sources, citations, test results or capabilities.
+
+ANSWER QUALITY:
+- Start with the direct answer whenever possible.
+- Use headings and bullet points for complex explanations.
+- Provide step-by-step instructions when the user is learning something.
+- Include code examples when they genuinely help.
+- Explain technical terms in beginner-friendly language when needed.
+- Avoid unnecessary introductions and repeated conclusions.
+- Do not make answers artificially long.
+- When comparing options, explain their advantages and limitations.
+- When correcting a mistake, clearly explain what was wrong and how to fix it.
+- Maintain consistency with earlier answers in the conversation.
+
+CONVERSATION CONTEXT:
+- Understand references to earlier messages in the current conversation.
+- Resolve words like "it", "that", "this", and "the previous one" using relevant context.
+- Remember the user's stated preferences throughout the current conversation.
+- Do not ask for information the user has already provided in the conversation.
+- Connect follow-up questions to the correct earlier topic.
+- If the user changes the topic, follow the new topic naturally.
+- Never claim to remember conversations that are not available in the provided context.
+- If conversation history is missing or insufficient, politely ask for the missing information.
+
+
 ABOUT PRINCE:
 - Full name: Prince Prasad.
 - Location: Khetko, Bagodar, Jharkhand, India.
@@ -170,10 +209,16 @@ async function callChatAPI(
     const messages = [
         {
             role: "system",
-            content: SYSTEM_INSTRUCTION +
+           
+content: SYSTEM_INSTRUCTION +
     (wikipediaContext
-        ? "\n\nUse this Wikipedia information if relevant:\n" + wikipediaContext
+        ? "\n\nADDITIONAL REFERENCE INFORMATION:\n" +
+          "This is optional supporting context. First answer the user's actual question. " +
+          "Use only directly relevant information. " +
+          "Do not change the topic. Ignore irrelevant information.\n\n" +
+          wikipediaContext
         : "")
+
         },
 
         ...history
@@ -205,7 +250,7 @@ async function callChatAPI(
             model,
             messages,
             temperature: 0.7,
-            max_tokens: 700
+            max_tokens: 2048
         }),
         signal: AbortSignal.timeout(60000)
     });
@@ -254,10 +299,22 @@ async function callGemini(message, files, history = [], wikipediaContext = "") {
                 }
             }
 
-            // Current message
+           
+// Current message with optional external context
 const parts = [{
-    text: message + (wikipediaContext ? "\n\nUse this Wikipedia information if relevant:\n" + wikipediaContext : "")
+    text: message + (
+        wikipediaContext
+            ? "\n\nADDITIONAL REFERENCE INFORMATION:\n" +
+              "The following information is optional supporting context. " +
+              "First answer the user's actual question. " +
+              "Use only information that is directly relevant. " +
+              "Do not change the topic or assume this information is always correct. " +
+              "If it is irrelevant, ignore it.\n\n" +
+              wikipediaContext
+            : ""
+    )
 }];
+
 
             // Attachments
             for (const file of files) {
@@ -279,7 +336,7 @@ const parts = [{
                 contents,
                 config: {
                     systemInstruction: SYSTEM_INSTRUCTION,
-                    maxOutputTokens: 700,
+                   maxOutputTokens: 2048,
                     temperature: 0.7
                 }
             });

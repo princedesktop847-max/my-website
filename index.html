@@ -1240,12 +1240,14 @@ function formatAIMessage(text) {
 }
 
 
+
 function animateAIResponse(element, text, speed = 18) {
     const textContainer = document.createElement("div");
     element.appendChild(textContainer);
 
     const words = text.split(/(\s+)/);
     let index = 0;
+    let displayedText = "";
 
     function showNext() {
         if (index >= words.length) {
@@ -1255,19 +1257,30 @@ function animateAIResponse(element, text, speed = 18) {
                 textContainer.innerHTML = formatted;
                 renderMath(textContainer);
             }
+
+            chatScroll.scrollTop = chatScroll.scrollHeight;
             return;
         }
 
-        textContainer.textContent += words[index];
+        displayedText += words[index];
         index++;
 
+        // Render available response with Markdown formatting
+        const formatted = formatAIMessage(displayedText);
+
+        if (formatted !== null) {
+            textContainer.innerHTML = formatted;
+        } else {
+            textContainer.textContent = displayedText;
+        }
+
         chatScroll.scrollTop = chatScroll.scrollHeight;
+
         setTimeout(showNext, speed);
     }
 
     showNext();
 }
-
 
 function renderMath(element) {
     if (!window.renderMathInElement) return;
